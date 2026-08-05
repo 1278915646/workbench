@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-title" content="吴不搭">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+  <link rel="manifest" href="manifest.json">
+  <title>每日计划工作台</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    :root {
+      --pink: #ffb6c1;
+      --pink-light: #ffe6ea;
+      --green: #a8e6cf;
+      --green-light: #e6f9f1;
+      --beige: #f8e7c9;
+      --beige-light: #fff5e6;
+      --purple: #d4bbff;
+      --purple-light: #f0e8ff;
+      --red: #ff8fa3;
+      --red-light: #ffe0e6;
+      --text: #333;
+      --text-sec: #777;
+      --bg: #fff8fb;
+      --card: #ffffff;
+    }
+    html, body { -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 40px;
+      font-size: 15px;
+    }
+    .container { max-width: 480px; margin: 0 auto; padding: 16px; }
+
+    /* 顶部导航卡片 */
+    .top-nav {
+      display: flex;
+      gap: 10px;
+      padding: 4px 0 12px;
+    }
+    .top-nav::-webkit-scrollbar { display: none; }
+    .nav-card {
+      flex: 1 1 0;
+      min-width: 0;
+      border-radius: 18px;
+      padding: 14px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+      border: 2px solid transparent;
+    }
+    .nav-card:active { transform: scale(0.96); }
+    .nav-card.pink { background: linear-gradient(135deg, #ffd6dc, #ffeef1); }
+    .nav-card.purple { background: linear-gradient(135deg, #ede3ff, #f8f3ff); }
+    .nav-card.green { background: linear-gradient(135deg, #d4f7e7, #effcf6); }
+    .nav-card.beige { background: linear-gradient(135deg, #fff2db, #fff9ed); }
+    .nav-icon { font-size: 22px; }
+    .nav-title { font-size: 15px; font-weight: 700; }
+    .nav-sub { font-size: 11px; color: var(--text-sec); }
+    .nav-card.active { border-color: var(--pink); box-shadow: 0 6px 16px rgba(255,182,193,0.35); }
+
+    /* 主卡片 */
+    .main-card {
+      background: var(--card);
+      border-radius: 24px;
+      padding: 22px;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.05);
+      margin-bottom: 16px;
+    }
+    .page-title {
+      font-size: 26px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .date-line {
+      font-size: 14px;
+      color: var(--text-sec);
+      margin-bottom: 22px;
+    }
+
+    /* 快捷按钮 */
+    .quick-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .pill {
+      flex: 1 1 30%;
+      min-width: 90px;
+      border-radius: 30px;
+      padding: 12px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .pill.pink { border-color: #ffb3c1; background: #fff0f3; color: #d94a6b; }
+    .pill.purple { border-color: #d6c4ff; background: #f6f1ff; color: #7a5ce8; }
+    .pill.red { border-color: #ffa7b6; background: #fff0f3; color: #d14a6a; }
+    .pill.active { transform: scale(1.02); box-shadow: 0 4px 14px rgba(0,0,0,0.08); }
+
+    /* 添加待办 */
+    .add-title {
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .add-box {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .add-input {
+      flex: 1;
+      border: 1px solid #eee;
+      border-radius: 16px;
+      padding: 12px 14px;
+      font-size: 16px; /* >=16px 避免 iOS 自动放大 */
+      outline: none;
+      background: #fafafa;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .add-input:focus { background: #fff; border-color: var(--pink); }
+    .add-btn {
+      border: none;
+      border-radius: 16px;
+      padding: 12px 18px;
+      background: linear-gradient(135deg, #ff9fb0, #ffb6c1);
+      color: #fff;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      transition: transform 0.2s;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .add-btn:active { transform: scale(0.95); }
+
+    /* 标签页 */
+    .list-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .list-title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .tabs { display: flex; gap: 8px; }
+    .tab {
+      border-radius: 20px;
+      padding: 6px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      border: none;
+      background: #f0f0f0;
+      color: var(--text-sec);
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .tab.active { background: #ffb6c1; color: #fff; font-weight: 600; }
+    .tab.active.green { background: #a8e6cf; color: #fff; }
+    .tab.active.pink { background: #ff8fa3; color: #fff; }
+
+    /* 待办列表 */
+    .todo-list { display: flex; flex-direction: column; gap: 10px; }
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #fafafa;
+      border-radius: 16px;
+      padding: 12px 14px;
+    }
+    .todo-check {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--pink);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      transition: all 0.2s;
+    }
+    .todo-check.done { background: var(--green); border-color: var(--green); }
+    .todo-check.done::after {
+      content: "✓";
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .todo-text { flex: 1; font-size: 14px; word-break: break-all; }
+    .todo-text.done { text-decoration: line-through; color: #aaa; }
+    .todo-delete {
+      border: none;
+      background: #ffeff1;
+      color: #d94a6b;
+      border-radius: 12px;
+      width: 28px;
+      height: 28px;
+      cursor: pointer;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .empty { text-align: center; color: #bbb; font-size: 13px; padding: 20px; }
+
+    /* 模块卡片 */
+    .module-card {
+      background: var(--card);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.04);
+      margin-bottom: 16px;
+    }
+    .module-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .module-title { font-size: 17px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .module-badge {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+    .module-badge.pink { background: #ffe0e6; color: #d94a6b; }
+
+    /* 运动打卡 */
+    .fitness-box {
+      background: linear-gradient(135deg, #fff4f7, #ffffff);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .fitness-target { font-size: 14px; color: var(--text-sec); }
+    .fitness-target b { color: var(--text); }
+    .fitness-progress {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .progress-ring svg { transform: rotate(-90deg); }
+    .progress-text { font-size: 12px; color: var(--text-sec); }
+    .progress-text .num { font-size: 22px; font-weight: 800; color: var(--text); }
+    .check-btn {
+      width: 100%;
+      border: none;
+      border-radius: 16px;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: linear-gradient(135deg, #ff9fb0, #ffb6c1);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(255,159,176,0.35);
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .check-btn:active { transform: scale(0.98); }
+    .check-btn.done {
+      background: linear-gradient(135deg, #a8e6cf, #8fd9b7);
+      box-shadow: 0 4px 14px rgba(168,230,207,0.35);
+    }
+    .streak { font-size: 12px; color: #d94a6b; text-align: center; }
+
+    /* 月经记录 */
+    .period-calendar {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .day-name { font-size: 11px; color: #aaa; text-align: center; }
+    .day-cell {
+      aspect-ratio: 1;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      background: #f8f8f8;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .day-cell:active { background: #f0f0f0; }
+    .day-cell.today { border: 2px solid var(--pink); font-weight: 700; }
+    .day-cell.period { background: #ffccd5; color: #9c1e3b; font-weight: 700; }
+    .day-cell.predict { background: #ffe6ea; color: #d94a6b; }
+    .period-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--text-sec);
+      padding: 8px 0;
+      align-items: center;
+    }
+    .period-month-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+    .period-month-bar span { font-size: 17px; font-weight: 700; }
+    .period-nav-btn {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: #ffe6ea;
+      color: #d94a6b;
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .period-nav-btn:active { background: #ffd0d8; }
+    .period-back-btn {
+      border: none;
+      background: #f0f0f0;
+      color: var(--text-sec);
+      border-radius: 12px;
+      padding: 4px 10px;
+      font-size: 11px;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .period-history-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 16px 0 10px;
+      padding-top: 12px;
+      border-top: 1px dashed #eee;
+    }
+    .period-history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fafafa;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+    .period-history-item .month { font-weight: 700; }
+    .period-history-item .days { color: #d94a6b; font-weight: 600; }
+    .period-history-item .none { color: #bbb; }
+    .period-actions { display: flex; gap: 10px; margin-top: 8px; }
+    .period-btn {
+      flex: 1;
+      border: 1px solid #ffd6dc;
+      background: #fff5f7;
+      border-radius: 14px;
+      padding: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #d94a6b;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .period-btn:active { background: #ffe0e6; }
+
+    .hidden { display: none !important; }
+
+    /* 灵感卡片 */
+    .idea-item {
+      background: #fafafa;
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      border-left: 4px solid var(--pink);
+    }
+    .idea-item.fav { border-left-color: #ffc107; background: #fffdf5; }
+    .idea-item.used { border-left-color: var(--green); background: #f3fcf8; opacity: 0.85; }
+    .idea-text { font-size: 14px; line-height: 1.5; margin-bottom: 6px; word-break: break-all; }
+    .idea-text.used { text-decoration: line-through; color: #999; }
+    .idea-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .idea-cat { font-size: 11px; background: #fff; padding: 3px 8px; border-radius: 10px; color: var(--text-sec); border: 1px solid #eee; }
+    .idea-tag { font-size: 11px; color: #d94a6b; }
+    .idea-actions { display: flex; gap: 6px; }
+    .idea-btn { border: none; border-radius: 10px; width: 26px; height: 26px; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; -webkit-appearance: none; appearance: none; }
+    .idea-btn.fav { background: #fff5d6; }
+    .idea-btn.del { background: #ffeff1; color: #d94a6b; }
+    .idea-btn.use { background: #e6f9f1; }
+
+    /* 复盘记录 */
+    .review-item { background: #fafafa; border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; }
+    .review-title { font-size: 14px; font-weight: 600; margin-bottom: 8px; word-break: break-all; }
+    .review-stats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .review-stat { flex: 1 1 60px; }
+    .review-stat label { font-size: 10px; color: #aaa; display: block; }
+    .review-stat input { width: 100%; border: 1px solid #eee; border-radius: 10px; padding: 6px 8px; font-size: 13px; outline: none; background: #fff; -webkit-appearance: none; appearance: none; }
+  </style>
+</head>
+<body>
+  <div class="container" id="app">
+    <!-- 顶部导航 -->
+    <div class="top-nav">
+      <div class="nav-card pink active" data-action="switchPage" data-page="daily">
+        <span class="nav-icon">📝</span>
+        <span class="nav-title">每日计划</span>
+        <span class="nav-sub">备忘录·时间记录</span>
+      </div>
+      <div class="nav-card purple" data-action="switchPage" data-page="hot">
+        <span class="nav-icon">🔍</span>
+        <span class="nav-title">爆款拆解</span>
+        <span class="nav-sub">视频链接分析</span>
+      </div>
+      <div class="nav-card green" data-action="switchPage" data-page="idea">
+        <span class="nav-icon">💡</span>
+        <span class="nav-title">灵感收集</span>
+        <span class="nav-sub">创意点子仓库</span>
+      </div>
+    </div>
+
+    <!-- 每日计划 -->
+    <div class="main-card page" id="page-daily">
+      <div class="page-title"><span>📝</span> 每日计划</div>
+      <div class="date-line" id="dateLine">加载中…</div>
+
+      <div class="quick-actions">
+        <button class="pill pink active" data-action="showModule" data-module="todo">📋 待办事项</button>
+        <button class="pill purple" data-action="showModule" data-module="shoot">🎬 拍摄计划</button>
+        <button class="pill red" data-action="showModule" data-module="period">🩸 月经记录</button>
+      </div>
+
+      <div id="module-todo">
+        <div class="add-title">✨ 添加待办</div>
+        <div class="add-box">
+          <input type="text" class="add-input" id="todoInput" placeholder="今天要做的事情…">
+          <button class="add-btn" data-action="addTodo">+ 添加</button>
+        </div>
+        <div class="list-header">
+          <div class="list-title">📋 待办清单</div>
+          <div class="tabs">
+            <button class="tab active" data-action="setFilter" data-filter="all">全部</button>
+            <button class="tab green" data-action="setFilter" data-filter="active">未完成</button>
+            <button class="tab pink" data-action="setFilter" data-filter="done">已完成</button>
+          </div>
+        </div>
+        <div class="todo-list" id="todoList"></div>
+      </div>
+
+      <div id="module-shoot" class="hidden">
+        <div class="add-title">🎬 拍摄计划</div>
+        <div class="add-box">
+          <input type="text" class="add-input" id="shootInput" placeholder="今天要拍什么主题？">
+          <button class="add-btn" data-action="addShoot">+ 添加</button>
+        </div>
+        <div class="todo-list" id="shootList"></div>
+      </div>
+
+      <div id="module-period" class="hidden">
+        <div class="add-title">🩸 月经记录</div>
+        <div class="period-month-bar">
+          <button class="period-nav-btn" data-action="prevMonth">‹</button>
+          <span id="periodMonth">2026年7月</span>
+          <button class="period-nav-btn" data-action="nextMonth">›</button>
+        </div>
+        <div class="period-info">
+          <span id="periodToday">今日：--</span>
+          <button class="period-back-btn" data-action="backToCurrent">回到本月</button>
+        </div>
+        <div class="period-calendar" id="periodCalendar"></div>
+        <div class="period-info" style="margin-bottom:8px;">
+          <span>周期长度：<b id="cycleLen">28</b> 天</span>
+          <span>预计下次：<b id="nextPeriod">—</b></span>
+        </div>
+        <div class="period-actions">
+          <button class="period-btn" data-action="markPeriodToday">标记今天来潮</button>
+          <button class="period-btn" data-action="clearPeriod">清空当月标记</button>
+        </div>
+        <div class="period-history-title">📅 历史记录</div>
+        <div class="period-history" id="periodHistory"></div>
+      </div>
+    </div>
+
+    <!-- 爆款拆解 -->
+    <div class="main-card page hidden" id="page-hot">
+      <div class="page-title"><span>🔍</span> 爆款拆解</div>
+      <div class="date-line">粘贴视频链接，记录拆解笔记</div>
+      <div class="add-title">📎 视频链接</div>
+      <div class="add-box">
+        <input type="text" class="add-input" id="hotInput" placeholder="粘贴抖音/小红书/B站链接…">
+        <button class="add-btn" data-action="addHot">+ 添加</button>
+      </div>
+      <div class="todo-list" id="hotList"></div>
+    </div>
+
+    <!-- 灵感收集 -->
+    <div class="main-card page hidden" id="page-idea">
+      <div class="page-title"><span>💡</span> 灵感收集</div>
+      <div class="date-line">随手记下闪现的创意点子</div>
+
+      <div class="add-title">✨ 记录灵感</div>
+      <div class="add-box">
+        <input type="text" class="add-input" id="ideaInput" placeholder="写下一个灵感…">
+        <button class="add-btn" data-action="addIdea">+ 添加</button>
+      </div>
+
+      <div class="add-box" style="margin-bottom:16px;">
+        <select class="add-input" id="ideaCategory" style="flex:0 0 35%;">
+          <option value="🎬 内容选题">🎬 内容选题</option>
+          <option value="📸 拍摄技巧">📸 拍摄技巧</option>
+          <option value="✍️ 文案金句">✍️ 文案金句</option>
+          <option value="🎨 视觉风格">🎨 视觉风格</option>
+          <option value="📌 其他">📌 其他</option>
+        </select>
+        <input type="text" class="add-input" id="ideaTag" placeholder="标签（可选）" style="flex:1;">
+      </div>
+
+      <div class="list-header">
+        <div class="list-title">💡 我的灵感库</div>
+        <div class="tabs">
+          <button class="tab active" data-action="setIdeaFilter" data-filter="all">全部</button>
+          <button class="tab pink" data-action="setIdeaFilter" data-filter="fav">⭐ 收藏</button>
+          <button class="tab green" data-action="setIdeaFilter" data-filter="used">✅ 已用</button>
+        </div>
+      </div>
+      <div class="todo-list" id="ideaList"></div>
+    </div>
+
+    <!-- 运动打卡 -->
+    <div class="module-card">
+      <div class="module-header">
+        <div class="module-title">🏃‍♀️ 运动打卡</div>
+        <span class="module-badge pink">每日30分钟</span>
+      </div>
+      <div class="fitness-box">
+        <div class="fitness-target">目标：<b>每日健身 30 分钟</b></div>
+        <div class="fitness-progress">
+          <div class="progress-ring">
+            <svg width="64" height="64" viewBox="0 0 64 64">
+              <circle cx="32" cy="32" r="28" fill="none" stroke="#ffe6ea" stroke-width="6"></circle>
+              <circle id="fitnessCircle" cx="32" cy="32" r="28" fill="none" stroke="#ff9fb0" stroke-width="6" stroke-linecap="round" stroke-dasharray="176" stroke-dashoffset="176"></circle>
+            </svg>
+          </div>
+          <div class="progress-text">
+            <div><span class="num" id="fitnessNum">0</span>/30 分钟</div>
+            <div style="margin-top:2px;">连续打卡 <span id="streakNum">0</span> 天</div>
+          </div>
+        </div>
+        <button class="check-btn" id="fitnessBtn" data-action="toggleFitness">今日健身打卡</button>
+        <div class="streak" id="streakText">坚持运动，遇见更好的自己 💪</div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    (function() {
+      'use strict';
+
+      // ===== 存储 key =====
+      var KEY_TODO = 'wb_todos_v1';
+      var KEY_SHOOT = 'wb_shoots_v1';
+      var KEY_FITNESS = 'wb_fitness_v1';
+      var KEY_PERIOD = 'wb_period_v1';
+      var KEY_IDEA = 'wb_ideas_v1';
+      var KEY_HOT = 'wb_hots_v1';
+
+      // ===== 数据 =====
+      var todos = JSON.parse(localStorage.getItem(KEY_TODO) || '[]');
+      var shoots = JSON.parse(localStorage.getItem(KEY_SHOOT) || '[]');
+      var fitness = JSON.parse(localStorage.getItem(KEY_FITNESS) || '{"minutes":0,"lastDate":"","streak":0}');
+      var periodData = JSON.parse(localStorage.getItem(KEY_PERIOD) || '{"dates":[],"cycleLength":28}');
+      var ideas = JSON.parse(localStorage.getItem(KEY_IDEA) || '[]');
+      var hots = JSON.parse(localStorage.getItem(KEY_HOT) || '[]');
+
+      var filter = 'all';
+      var ideaFilter = 'all';
+
+      function save(key, data) { try { localStorage.setItem(key, JSON.stringify(data)); } catch(e){} }
+      function $(id) { return document.getElementById(id); }
+      function esc(s) {
+        return String(s).replace(/[&<>"']/g, function(c){
+          return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c];
+        });
+      }
+      function todayStr() {
+        var d = new Date();
+        return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate();
+      }
+
+      // 日期显示
+      (function(){
+        var d = new Date();
+        var w = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+        $('dateLine').textContent = d.getFullYear() + '年' + (d.getMonth()+1) + '月' + d.getDate() + '日 ' + w[d.getDay()] + ' — 今天也要元气满满哟~';
+      })();
+
+      // ===== 页面切换 =====
+      function switchPage(page) {
+        var cards = document.querySelectorAll('.nav-card');
+        for (var i = 0; i < cards.length; i++) cards[i].classList.remove('active');
+        var pages = document.querySelectorAll('.page');
+        for (var j = 0; j < pages.length; j++) pages[j].classList.add('hidden');
+        var target = $('page-' + page);
+        if (target) target.classList.remove('hidden');
+        if (page === 'idea') renderIdeas();
+        if (page === 'hot') renderHots();
+      }
+
+      function showModule(name) {
+        var ids = ['todo','shoot','period'];
+        for (var i = 0; i < ids.length; i++) {
+          $('module-' + ids[i]).classList.toggle('hidden', ids[i] !== name);
+        }
+        var pills = document.querySelectorAll('.quick-actions .pill');
+        for (var k = 0; k < pills.length; k++) pills[k].classList.remove('active');
+        if (name === 'period') renderPeriodCalendar();
+      }
+
+      // ===== 待办 =====
+      function addTodo() {
+        var input = $('todoInput');
+        var text = input.value.trim();
+        if (!text) return;
+        todos.unshift({ id: Date.now(), text: text, done: false });
+        save(KEY_TODO, todos);
+        input.value = '';
+        renderTodos();
+      }
+      function toggleTodo(id) {
+        for (var i = 0; i < todos.length; i++) {
+          if (todos[i].id === id) { todos[i].done = !todos[i].done; break; }
+        }
+        save(KEY_TODO, todos);
+        renderTodos();
+      }
+      function deleteTodo(id) {
+        todos = todos.filter(function(t){ return t.id !== id; });
+        save(KEY_TODO, todos);
+        renderTodos();
+      }
+      function setFilter(f) {
+        filter = f;
+        var tabs = document.querySelectorAll('.tabs .tab[data-action="setFilter"]');
+        for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove('active');
+        renderTodos();
+      }
+      function renderTodos() {
+        var list = $('todoList');
+        var show = todos.filter(function(t){
+          if (filter === 'all') return true;
+          if (filter === 'done') return t.done;
+          if (filter === 'active') return !t.done;
+        });
+        if (!show.length) { list.innerHTML = '<div class="empty">暂无待办，去添加一个吧 ✨</div>'; return; }
+        var html = '';
+        for (var i = 0; i < show.length; i++) {
+          var t = show[i];
+          html += '<div class="todo-item">' +
+            '<div class="todo-check ' + (t.done?'done':'') + '" data-action="toggleTodo" data-id="' + t.id + '"></div>' +
+            '<div class="todo-text ' + (t.done?'done':'') + '">' + esc(t.text) + '</div>' +
+            '<button class="todo-delete" data-action="deleteTodo" data-id="' + t.id + '">×</button>' +
+            '</div>';
+        }
+        list.innerHTML = html;
+      }
+
+      // ===== 拍摄计划 =====
+      function addShoot() {
+        var input = $('shootInput');
+        var text = input.value.trim();
+        if (!text) return;
+        shoots.unshift({ id: Date.now(), text: text, done: false });
+        save(KEY_SHOOT, shoots);
+        input.value = '';
+        renderShoots();
+      }
+      function toggleShoot(id) {
+        for (var i = 0; i < shoots.length; i++) {
+          if (shoots[i].id === id) { shoots[i].done = !shoots[i].done; break; }
+        }
+        save(KEY_SHOOT, shoots);
+        renderShoots();
+      }
+      function deleteShoot(id) {
+        shoots = shoots.filter(function(s){ return s.id !== id; });
+        save(KEY_SHOOT, shoots);
+        renderShoots();
+      }
+      function renderShoots() {
+        var list = $('shootList');
+        if (!shoots.length) { list.innerHTML = '<div class="empty">暂无拍摄计划 📷</div>'; return; }
+        var html = '';
+        for (var i = 0; i < shoots.length; i++) {
+          var s = shoots[i];
+          html += '<div class="todo-item">' +
+            '<div class="todo-check ' + (s.done?'done':'') + '" data-action="toggleShoot" data-id="' + s.id + '"></div>' +
+            '<div class="todo-text ' + (s.done?'done':'') + '">' + esc(s.text) + '</div>' +
+            '<button class="todo-delete" data-action="deleteShoot" data-id="' + s.id + '">×</button>' +
+            '</div>';
+        }
+        list.innerHTML = html;
+      }
+
+      // ===== 运动打卡 =====
+      function renderFitness() {
+        var btn = $('fitnessBtn');
+        var num = $('fitnessNum');
+        var circle = $('fitnessCircle');
+        var streakNum = $('streakNum');
+        var streakText = $('streakText');
+        var current = todayStr();
+        var done = fitness.lastDate === current && fitness.minutes >= 30;
+        fitness.minutes = done ? 30 : 0;
+        num.textContent = fitness.minutes;
+        streakNum.textContent = fitness.streak;
+        var offset = 176 - (fitness.minutes / 30) * 176;
+        circle.style.strokeDashoffset = offset;
+        if (done) {
+          btn.textContent = '今日已完成 ✅';
+          btn.classList.add('done');
+          streakText.textContent = '太棒了！继续保持 🔥';
+        } else {
+          btn.textContent = '今日健身打卡';
+          btn.classList.remove('done');
+          streakText.textContent = '坚持运动，遇见更好的自己 💪';
+        }
+        save(KEY_FITNESS, fitness);
+      }
+      function toggleFitness() {
+        var current = todayStr();
+        var done = fitness.lastDate === current && fitness.minutes >= 30;
+        if (done) {
+          fitness.minutes = 0;
+          fitness.lastDate = '';
+          if (fitness.streak > 0) fitness.streak--;
+        } else {
+          fitness.minutes = 30;
+          fitness.lastDate = current;
+          var y = new Date(); y.setDate(y.getDate() - 1);
+          var ystr = y.getFullYear() + '-' + (y.getMonth()+1) + '-' + y.getDate();
+          fitness.streak = (fitness.lastDate === ystr || fitness.streak === 0) ? fitness.streak + 1 : 1;
+        }
+        save(KEY_FITNESS, fitness);
+        renderFitness();
+      }
+
+      // ===== 月经记录 =====
+      var periodViewDate = new Date(); // 当前查看的月份
+
+      function renderPeriodCalendar() {
+        var now = new Date();
+        var year = periodViewDate.getFullYear(), month = periodViewDate.getMonth();
+        var isCurrentMonth = (year === now.getFullYear() && month === now.getMonth());
+        $('periodMonth').textContent = year + '年' + (month+1) + '月';
+        $('periodToday').textContent = isCurrentMonth ? ('今日：' + (month+1) + '月' + now.getDate() + '日') : ('查看历史：' + year + '年' + (month+1) + '月');
+        var first = new Date(year, month, 1).getDay();
+        var days = new Date(year, month+1, 0).getDate();
+        var cal = $('periodCalendar');
+        var week = ['日','一','二','三','四','五','六'];
+        var html = '';
+        for (var w = 0; w < week.length; w++) html += '<div class="day-name">' + week[w] + '</div>';
+        for (var i = 0; i < first; i++) html += '<div class="day-cell"></div>';
+        var today = now.getFullYear() + '-' + (now.getMonth()+1) + '-' + now.getDate();
+        // 全局最近一次来潮日期（用于预测下次）
+        var lastTs = 0, lastDate = null;
+        for (var k = 0; k < periodData.dates.length; k++) {
+          var dd = new Date(periodData.dates[k]);
+          if (dd.getTime() > lastTs) { lastTs = dd.getTime(); lastDate = dd; }
+        }
+        for (var d = 1; d <= days; d++) {
+          var ds = year + '-' + (month+1) + '-' + d;
+          var cls = '';
+          if (ds === today) cls += ' today';
+          if (periodData.dates.indexOf(ds) >= 0) cls += ' period';
+          else if (lastDate) {
+            var predicted = new Date(lastDate);
+            predicted.setDate(predicted.getDate() + periodData.cycleLength);
+            var pds = predicted.getFullYear() + '-' + (predicted.getMonth()+1) + '-' + predicted.getDate();
+            if (ds === pds) cls += ' predict';
+          }
+          html += '<div class="day-cell' + cls + '" data-action="togglePeriodDate" data-date="' + ds + '">' + d + '</div>';
+        }
+        cal.innerHTML = html;
+        $('cycleLen').textContent = periodData.cycleLength;
+        if (lastDate) {
+          var next = new Date(lastDate);
+          next.setDate(next.getDate() + periodData.cycleLength);
+          $('nextPeriod').textContent = (next.getMonth()+1) + '月' + next.getDate() + '日';
+        } else {
+          $('nextPeriod').textContent = '—';
+        }
+        renderPeriodHistory();
+      }
+
+      function prevMonth() {
+        periodViewDate = new Date(periodViewDate.getFullYear(), periodViewDate.getMonth() - 1, 1);
+        renderPeriodCalendar();
+      }
+      function nextMonth() {
+        periodViewDate = new Date(periodViewDate.getFullYear(), periodViewDate.getMonth() + 1, 1);
+        renderPeriodCalendar();
+      }
+      function backToCurrent() {
+        periodViewDate = new Date();
+        renderPeriodCalendar();
+      }
+
+      // 历史记录：按月汇总每次来潮日期
+      function renderPeriodHistory() {
+        var box = $('periodHistory');
+        if (!periodData.dates.length) {
+          box.innerHTML = '<div class="empty">暂无记录，标记后可查看每月情况 📋</div>';
+          return;
+        }
+        // 按日期排序
+        var sorted = periodData.dates.slice().sort(function(a,b){
+          return new Date(a) - new Date(b);
+        });
+        // 按月分组
+        var groups = {};
+        for (var i = 0; i < sorted.length; i++) {
+          var parts = sorted[i].split('-');
+          var key = parts[0] + '-' + parts[1];
+          if (!groups[key]) groups[key] = [];
+          groups[key].push(parseInt(parts[2]));
+        }
+        // 倒序输出（最近的月份在前）
+        var keys = Object.keys(groups).sort(function(a,b){ return a < b ? 1 : -1; });
+        var html = '';
+        for (var k = 0; k < keys.length; k++) {
+          var p = keys[k].split('-');
+          var days = groups[keys[k]];
+          var dayStr = days.sort(function(a,b){return a-b;}).join('、');
+          html += '<div class="period-history-item">' +
+            '<span class="month">' + p[0] + '年' + parseInt(p[1]) + '月</span>' +
+            '<span class="days">来潮 ' + days.length + ' 天 · ' + dayStr + '号</span>' +
+          '</div>';
+        }
+        box.innerHTML = html;
+      }
+
+      function togglePeriodDate(ds) {
+        var idx = periodData.dates.indexOf(ds);
+        if (idx >= 0) periodData.dates.splice(idx, 1);
+        else periodData.dates.push(ds);
+        save(KEY_PERIOD, periodData);
+        renderPeriodCalendar();
+      }
+      function markPeriodToday() {
+        var ds = todayStr();
+        if (periodData.dates.indexOf(ds) < 0) periodData.dates.push(ds);
+        save(KEY_PERIOD, periodData);
+        renderPeriodCalendar();
+      }
+      function clearPeriod() {
+        // 只清空当前查看月份的标记
+        var year = periodViewDate.getFullYear(), month = periodViewDate.getMonth();
+        var prefix = year + '-' + (month+1) + '-';
+        periodData.dates = periodData.dates.filter(function(d){ return d.indexOf(prefix) !== 0; });
+        save(KEY_PERIOD, periodData);
+        renderPeriodCalendar();
+      }
+
+      // ===== 灵感收集 =====
+      function addIdea() {
+        var input = $('ideaInput');
+        var text = input.value.trim();
+        if (!text) return;
+        ideas.unshift({
+          id: Date.now(),
+          text: text,
+          category: $('ideaCategory').value,
+          tag: $('ideaTag').value.trim(),
+          fav: false, used: false
+        });
+        save(KEY_IDEA, ideas);
+        input.value = '';
+        $('ideaTag').value = '';
+        renderIdeas();
+      }
+      function toggleIdeaFav(id) {
+        for (var i = 0; i < ideas.length; i++) {
+          if (ideas[i].id === id) { ideas[i].fav = !ideas[i].fav; break; }
+        }
+        save(KEY_IDEA, ideas);
+        renderIdeas();
+      }
+      function toggleIdeaUsed(id) {
+        for (var i = 0; i < ideas.length; i++) {
+          if (ideas[i].id === id) { ideas[i].used = !ideas[i].used; break; }
+        }
+        save(KEY_IDEA, ideas);
+        renderIdeas();
+      }
+      function deleteIdea(id) {
+        ideas = ideas.filter(function(x){ return x.id !== id; });
+        save(KEY_IDEA, ideas);
+        renderIdeas();
+      }
+      function setIdeaFilter(f) {
+        ideaFilter = f;
+        renderIdeas();
+      }
+      function renderIdeas() {
+        var list = $('ideaList');
+        var show = ideas.filter(function(i){
+          if (ideaFilter === 'all') return true;
+          if (ideaFilter === 'fav') return i.fav;
+          if (ideaFilter === 'used') return i.used;
+        });
+        // 更新 tab active 状态
+        var tabs = document.querySelectorAll('.tabs [data-action="setIdeaFilter"]');
+        for (var t = 0; t < tabs.length; t++) {
+          tabs[t].classList.toggle('active', tabs[t].getAttribute('data-filter') === ideaFilter);
+        }
+        if (!show.length) { list.innerHTML = '<div class="empty">还没有灵感，快记一个 ✨</div>'; return; }
+        var html = '';
+        for (var i = 0; i < show.length; i++) {
+          var it = show[i];
+          html += '<div class="idea-item ' + (it.fav?'fav':'') + ' ' + (it.used?'used':'') + '">' +
+            '<div class="idea-text ' + (it.used?'used':'') + '">' + esc(it.text) + '</div>' +
+            '<div class="idea-meta">' +
+              '<span class="idea-cat">' + esc(it.category) + '</span>' +
+              (it.tag ? '<span class="idea-tag">#' + esc(it.tag) + '</span>' : '') +
+              '<div class="idea-actions">' +
+                '<button class="idea-btn fav" data-action="toggleIdeaFav" data-id="' + it.id + '">' + (it.fav?'⭐':'☆') + '</button>' +
+                '<button class="idea-btn use" data-action="toggleIdeaUsed" data-id="' + it.id + '">' + (it.used?'✅':'⬜') + '</button>' +
+                '<button class="idea-btn del" data-action="deleteIdea" data-id="' + it.id + '">×</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        }
+        list.innerHTML = html;
+      }
+
+      // ===== 爆款拆解 =====
+      function addHot() {
+        var input = $('hotInput');
+        var url = input.value.trim();
+        if (!url) return;
+        hots.unshift({ id: Date.now(), url: url, note: '' });
+        save(KEY_HOT, hots);
+        input.value = '';
+        renderHots();
+      }
+      function updateHot(id, val) {
+        for (var i = 0; i < hots.length; i++) {
+          if (hots[i].id === id) { hots[i].note = val; break; }
+        }
+        save(KEY_HOT, hots);
+      }
+      function deleteHot(id) {
+        hots = hots.filter(function(x){ return x.id !== id; });
+        save(KEY_HOT, hots);
+        renderHots();
+      }
+      function renderHots() {
+        var list = $('hotList');
+        if (!hots.length) { list.innerHTML = '<div class="empty">暂无拆解记录 🔍</div>'; return; }
+        var html = '';
+        for (var i = 0; i < hots.length; i++) {
+          var h = hots[i];
+          html += '<div class="review-item">' +
+            '<div class="review-title"><a href="' + esc(h.url) + '" target="_blank" rel="noopener" style="color:#d94a6b;text-decoration:none;word-break:break-all;">' + esc(h.url) + '</a></div>' +
+            '<input type="text" class="add-input" style="margin-bottom:8px;" value="' + esc(h.note||'') + '" data-action="updateHot" data-id="' + h.id + '" placeholder="拆解笔记：选题/钩子/节奏/亮点…">' +
+            '<button class="idea-btn del" style="width:auto;height:auto;padding:6px 12px;font-size:12px;" data-action="deleteHot" data-id="' + h.id + '">删除</button>' +
+          '</div>';
+        }
+        list.innerHTML = html;
+      }
+
+      // ===== 事件委托：统一处理点击 =====
+      var actionMap = {
+        'switchPage': function(el){ switchPage(el.getAttribute('data-page')); markNavActive(el); },
+        'showModule': function(el){ showModule(el.getAttribute('data-module')); markPillActive(el); },
+        'addTodo': addTodo,
+        'addShoot': addShoot,
+        'addIdea': addIdea,
+        'addHot': addHot,
+        'toggleFitness': toggleFitness,
+        'markPeriodToday': markPeriodToday,
+        'clearPeriod': clearPeriod,
+        'prevMonth': prevMonth,
+        'nextMonth': nextMonth,
+        'backToCurrent': backToCurrent,
+        'setFilter': function(el){ setFilter(el.getAttribute('data-filter')); markTabActive(el); },
+        'setIdeaFilter': function(el){ setIdeaFilter(el.getAttribute('data-filter')); },
+        'toggleTodo': function(el){ toggleTodo(parseInt(el.getAttribute('data-id'))); },
+        'deleteTodo': function(el){ deleteTodo(parseInt(el.getAttribute('data-id'))); },
+        'toggleShoot': function(el){ toggleShoot(parseInt(el.getAttribute('data-id'))); },
+        'deleteShoot': function(el){ deleteShoot(parseInt(el.getAttribute('data-id'))); },
+        'toggleIdeaFav': function(el){ toggleIdeaFav(parseInt(el.getAttribute('data-id'))); },
+        'toggleIdeaUsed': function(el){ toggleIdeaUsed(parseInt(el.getAttribute('data-id'))); },
+        'deleteIdea': function(el){ deleteIdea(parseInt(el.getAttribute('data-id'))); },
+        'deleteHot': function(el){ deleteHot(parseInt(el.getAttribute('data-id'))); },
+        'togglePeriodDate': function(el){ togglePeriodDate(el.getAttribute('data-date')); }
+      };
+
+      function markNavActive(el) {
+        var cards = document.querySelectorAll('.nav-card');
+        for (var i = 0; i < cards.length; i++) cards[i].classList.remove('active');
+        el.classList.add('active');
+      }
+      function markPillActive(el) {
+        var pills = document.querySelectorAll('.quick-actions .pill');
+        for (var i = 0; i < pills.length; i++) pills[i].classList.remove('active');
+        el.classList.add('active');
+      }
+      function markTabActive(el) {
+        var tabs = document.querySelectorAll('.tabs .tab[data-action="setFilter"]');
+        for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove('active');
+        el.classList.add('active');
+      }
+
+      document.addEventListener('click', function(e) {
+        var el = e.target;
+        while (el && el !== document) {
+          var action = el.getAttribute && el.getAttribute('data-action');
+          if (action && actionMap[action]) {
+            e.preventDefault();
+            actionMap[action](el);
+            return;
+          }
+          el = el.parentNode;
+        }
+      }, false);
+
+      // 输入框实时更新（复盘/爆款笔记）
+      document.addEventListener('input', function(e) {
+        var el = e.target;
+        var action = el.getAttribute && el.getAttribute('data-action');
+        if (action === 'updateHot') {
+          updateHot(parseInt(el.getAttribute('data-id')), el.value);
+        }
+      }, false);
+
+      // 回车提交
+      function bindEnter(id, fn) {
+        var el = $(id);
+        if (el) el.addEventListener('keydown', function(e){
+          if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); fn(); }
+        }, false);
+      }
+      bindEnter('todoInput', addTodo);
+      bindEnter('shootInput', addShoot);
+      bindEnter('ideaInput', addIdea);
+      bindEnter('hotInput', addHot);
+
+      // ===== 初始化 =====
+      renderTodos();
+      renderShoots();
+      renderFitness();
+      renderPeriodCalendar();
+    })();
+  </script>
+</body>
+</html>
